@@ -1,459 +1,219 @@
-# local-llama-tutorial
-Tutorial para instalar y ejecutar modelos Llama localmente usando GPU, CUDA y formatos GGUF. Incluye configuración de ambiente, validación de CUDA, descarga de modelos y ejecución con llama-cpp-python.
+🚀 Ejecutar LLMs Localmente con GPU (GGUF + llama-cpp-python)
 
+Guía práctica para configurar un entorno de IA local en Windowsutilizando Python, llama-cpp-python, CUDA y modelosGGUF, validando que la inferencia realmente se ejecute en la GPU.
 
-# Cómo usar Llama Localmente con GPU (GGUF + llama-cpp-python)
+¿Qué lograrás?
 
-Tutorial para instalar y ejecutar modelos Llama localmente utilizando GPU, CUDA y modelos GGUF.
+Al finalizar podrás:
 
-El objetivo de este repositorio es dejar funcionando un entorno local simple para comenzar a trabajar con:
+Ejecutar modelos Llama completamente en tu computador.
 
-- LLMs locales
-- Agentes
-- RAG
-- Automatizaciones
-- Sistemas híbridos con modelos predictivos
+Aprovechar la GPU NVIDIA mediante CUDA.
 
----
+Validar que el modelo realmente usa la GPU.
 
-# ¿Qué aprenderás?
+Medir el rendimiento de inferencia.
 
-En este tutorial aprenderás a:
+Tener una base sólida para construir RAG, agentes, APIs yaplicaciones.
 
-- Crear un ambiente virtual en Python
-- Instalar PyTorch con CUDA
-- Verificar que tu GPU está siendo utilizada
-- Conectarte a Hugging Face
-- Descargar modelos GGUF
-- Ejecutar modelos Llama localmente
-- Entender la diferencia entre GGUF y safetensors
+Arquitectura
 
----
+Python
+   │
+   ▼
+llama-cpp-python
+   │
+   ▼
+llama.cpp
+   │
+   ▼
+CUDA
+   │
+   ▼
+RTX NVIDIA
+   │
+   ▼
+Modelo GGUF
 
-# Requisitos
+Requisitos
 
-## Hardware recomendado
+Windows 11
 
-Idealmente:
+Python 3.12 (recomendado)
 
-- GPU NVIDIA
-- CUDA compatible
-- 16 GB RAM mínimo
-- 8 GB VRAM o más
+GPU NVIDIA con soporte CUDA
 
-En mi caso utilizo:
+16 GB RAM mínimo
 
-- Notebook ASUS ROG Zephyrus G16
-- NVIDIA RTX 4070 Laptop GPU
-- Windows 11
+8 GB VRAM recomendados
 
----
+1. Crear el entorno virtual
 
-# ¿Qué es GGUF?
+py -3.12 -m venv C:\Users\TU_USUARIO\AMBIENTES_PYTHON\llama3_cuda
+call C:\Users\TU_USUARIO\AMBIENTES_PYTHON\llama3_cuda\Scripts\activate.bat
+python --version
 
-GGUF es un formato optimizado para ejecutar modelos localmente.
+2. Instalar llama-cpp-python con CUDA
 
-Permite:
+No uses simplemente pip install llama-cpp-python si buscasaceleración por GPU. Esa instalación suele terminar usando CPU.
 
-- Menor consumo de RAM
-- Menor consumo de VRAM
-- Inferencia más rápida
-- Ejecutar modelos grandes en computadores normales
+Ejemplo (CUDA 12.1):
 
-Es especialmente útil para:
-
-- Uso local
-- Agentes
-- RAG
-- Aplicaciones offline
-
----
-
-# GGUF vs Safetensors
-
-| Formato | Uso principal | Ventaja |
-|---|---|---|
-| GGUF | Inferencia local | Liviano y rápido |
-| safetensors | Transformers / Fine-tuning | Máxima compatibilidad |
-| FP16 | GPU potente | Mejor calidad pero pesado |
-
----
-
-# 1. Crear ambiente virtual
-
-Abrimos CMD.
-
-```bash
-python -m venv "C:\Users\nahue\AMBIENTES_PYTHON\llama3"
-```
-
----
-
-# 2. Activar ambiente
-
-## CMD
-
-```bash
-call C:\Users\nahue\AMBIENTES_PYTHON\llama3\Scripts\activate.bat
-```
-
-## PowerShell
-
-```powershell
-& "C:\Users\nahue\AMBIENTES_PYTHON\llama3\Scripts\Activate.ps1"
-```
-
----
-
-# 3. Instalar librerías
-
-## Actualizar pip
-
-```bash
 python -m pip install --upgrade pip
-```
 
-## Instalar PyTorch con CUDA
+python -m pip install --no-cache-dir ^
+  --index-url https://abetlen.github.io/llama-cpp-python/whl/cu121 ^
+  llama-cpp-python==0.3.4
 
-> IMPORTANTE: la versión CUDA debe coincidir con tu GPU y drivers.
+3. Verificar que llama-cpp tiene soporte GPU
 
-En este ejemplo se usa CUDA 12.4.
+import sys
+import llama_cpp
+from llama_cpp import llama_cpp as backend
 
-```bash
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
-```
+print(sys.version)
+print(sys.executable)
+print(llama_cpp.__version__)
+print(backend.llama_supports_gpu_offload())
 
-## Instalar llama-cpp-python
+Debe aparecer:
 
-```bash
-pip install llama-cpp-python
-```
+True
 
----
+4. Descargar un modelo GGUF
 
-# 4. Validar que CUDA funciona
+Modelo recomendado:
 
-Entramos a Python desde CMD:
-
-```bash
-python
-```
-
-Luego ejecutamos:
-
-```python
-import torch
-
-print(
-    "PyTorch:", torch.__version__,
-    "| Compilado con CUDA:", torch.version.cuda,
-    "| CUDA disponible:", torch.cuda.is_available()
-)
-
-if torch.cuda.is_available():
-    print("GPU:", torch.cuda.get_device_name(0))
-    print("Device count:", torch.cuda.device_count())
-```
-
-Debería aparecer algo similar a:
-
-```python
-PyTorch: 2.6.0+cu124 | Compilado con CUDA: 12.4 | CUDA disponible: True
-GPU: NVIDIA GeForce RTX 4070 Laptop GPU
-Device count: 1
-```
-
----
-
-# ¿Qué significa esto?
-
-## CUDA disponible: True
-
-Indica que PyTorch detectó correctamente la GPU.
-
-## GPU detectada
-
-Indica qué tarjeta gráfica utilizará el modelo.
-
----
-
-# 5. Salir de Python
-
-```python
-exit()
-```
-
----
-
-# 6. Login en Hugging Face
-
-Muchos modelos requieren autenticación.
-
-## Instalar CLI
-
-```bash
-pip install huggingface_hub
-```
-
-## Login
-
-```bash
-huggingface-cli login
-```
-
-Luego pegar tu API Key.
-
----
-
-# ¿Dónde obtengo la API Key?
-
-Desde:
-
-- https://huggingface.co/settings/tokens
-
----
-
-# 7. Descargar modelo GGUF
-
-Para este tutorial se utilizará:
-
-## Modelo recomendado
-
-```text
 Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf
-```
 
-Disponible en:
-
-- https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF
-
----
-
-# ¿Qué significa Q4_K_M?
-
-Es una cuantización del modelo.
-
-Mientras más comprimido:
-
-- menos RAM consume
-- más rápido funciona
-
-Pero:
-
-- menor precisión
-
-Q4_K_M suele ser un muy buen equilibrio.
-
----
-
-# 8. Guardar modelo localmente
-
-Por ejemplo:
-
-```text
-C:\Users\nahue\OneDrive\Proyectos\MODELOS DESCARGADOS
-```
-
----
-
-# 9. Probar el modelo local
-
-Entramos nuevamente a Python:
-
-```bash
-python
-```
-
----
-
-# Código de carga
-
-```python
-from llama_cpp import Llama
-
-PATH_MODEL = r"C:\Users\nahue\OneDrive\Proyectos\MODELOS DESCARGADOS\Meta-Llama-3-8B-Instruct.Q4_K_M.gguf"
-
-llm = Llama(
-    model_path=PATH_MODEL,
-    n_ctx=4096,
-    n_threads=14,
-    n_gpu_layers=999,
-    use_mmap=True,
-    use_mlock=True,
-    verbose=False,
-    max_tokens=100
-)
-```
-
----
-
-# Explicación de parámetros
-
-| Parámetro | Descripción |
-|---|---|
-| model_path | Ruta del modelo |
-| n_ctx | Contexto máximo |
-| n_threads | Threads CPU |
-| n_gpu_layers | Capas enviadas a GPU |
-| use_mmap | Optimiza carga en memoria |
-| use_mlock | Evita swap en disco |
-| max_tokens | Máximo de tokens generados |
-
----
-
-# ¿Qué significa n_gpu_layers=999?
-
-Significa:
-
-> "Enviar todas las capas posibles a la GPU"
-
-Esto permite aprovechar al máximo CUDA.
-
----
-
-# 10. Ejecutar una consulta
-
-```python
-output = llm(
-    "De qué color es la bandera de Chile"
-)
-
-print(output['choices'][0]['text'])
-```
-
----
-
-# 11. Medir tiempo de inferencia
-
-```python
-import time
-
-start = time.time()
-
-output = llm(
-    "Explica qué es un sistema RAG",
-    max_tokens=100
-)
-
-end = time.time()
-
-print(output['choices'][0]['text'])
-
-print(f"Tiempo: {end - start:.2f} segundos")
-```
-
----
-
-# ¿Qué puedes construir después?
-
-Una vez funcionando localmente puedes crear:
-
-- Agentes
-- Sistemas RAG
-- Chatbots
-- Automatizaciones
-- Integraciones con bases de datos
-- Sistemas multiagente
-- Aplicaciones web
-- APIs locales
-
----
-
-# Próximos pasos recomendados
-
-Después de esto te recomiendo aprender:
-
-1. Embeddings
-2. Vector databases
-3. RAG
-4. LangChain
-5. LangGraph
-6. Tools y agentes
-7. APIs locales
-
----
-
-# Problemas comunes
-
-## CUDA disponible: False
-
-Posibles causas:
-
-- Drivers NVIDIA desactualizados
-- Torch instalado sin CUDA
-- GPU no compatible
-- CUDA incorrecto
-
----
-
-## El modelo usa CPU y no GPU
-
-Verifica:
-
-```python
-torch.cuda.is_available()
-```
-
-Y revisa:
-
-```python
-n_gpu_layers=999
-```
-
----
-
-## El modelo va muy lento
-
-Posibles causas:
-
-- Modelo demasiado grande
-- Poca VRAM
-- Uso de CPU
-- Contexto muy alto (`n_ctx`)
-
----
-
-# Recomendaciones
-
-## Para notebooks con 8 GB VRAM
-
-Recomendado:
-
-- 7B Q4
-- 8B Q4
-
-## Para 16 GB VRAM o más
-
-Puedes probar:
-
-- 14B
-- Mixtral
-- Qwen grandes
-
----
-
-# Recursos útiles
-
-## Hugging Face
-
-https://huggingface.co/
-
-## GGUF Models
+Repositorio:
 
 https://huggingface.co/bartowski
 
-## llama.cpp
+5. Cargar el modelo
+
+from llama_cpp import Llama
+
+llm = Llama(
+    model_path=r"C:\MODELOS\Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+    n_ctx=4096,
+    n_batch=512,
+    n_gpu_layers=-1,
+    use_mmap=True,
+    use_mlock=False,
+    verbose=True,
+)
+
+En la consola deberían aparecer líneas similares a:
+
+using device CUDA0
+offloaded 33/33 layers to GPU
+CUDA0 model buffer size ...
+
+Si no aparecen, el modelo probablemente está ejecutándose en CPU.
+
+6. Primera consulta
+
+output = llm.create_chat_completion(
+    messages=[
+        {
+            "role":"system",
+            "content":"Responde en español de forma breve y precisa."
+        },
+        {
+            "role":"user",
+            "content":"¿Cuál es la capital de Chile?"
+        }
+    ],
+    temperature=0,
+    max_tokens=100,
+)
+
+print(output["choices"][0]["message"]["content"])
+
+7. Benchmark
+
+import time
+
+inicio=time.perf_counter()
+
+out=llm.create_chat_completion(
+    messages=[
+        {"role":"user","content":"Explica qué es un sistema RAG."}
+    ],
+    max_tokens=300,
+    temperature=0
+)
+
+fin=time.perf_counter()
+
+usage=out["usage"]
+vel=usage["completion_tokens"]/(fin-inicio)
+
+print(f"Velocidad: {vel:.2f} tokens/s")
+
+Como referencia, en una RTX 4070 Laptop con un modelo Llama 3.1 8BQ4_K_M se obtuvo aproximadamente:
+
+Modo            Velocidad
+
+CPU          ≈10 tokens/sGPU CUDA     ≈40 tokens/s
+
+Problemas comunes
+
+torch.cuda.is_available() devuelve True pero el modelo usa CPU
+
+Eso solo verifica PyTorch.
+
+Debes comprobar:
+
+from llama_cpp import llama_cpp
+print(llama_cpp.llama_supports_gpu_offload())
+
+y revisar que el log indique:
+
+offloaded 33/33 layers to GPU
+
+PyCharm usa otro Python
+
+Comprueba:
+
+import sys
+print(sys.executable)
+
+La ruta debe coincidir con tu entorno virtual.
+
+Building wheel durante la instalación
+
+Normalmente significa que pip no encontró una wheel CUDA compatible yestá compilando una versión CPU.
+
+¿Qué sigue?
+
+Una vez funcionando localmente puedes construir:
+
+Chatbots
+
+APIs
+
+Sistemas RAG
+
+Agentes
+
+Automatizaciones
+
+Aplicaciones web
+
+Sistemas multiagente
+
+Recursos
+
+https://huggingface.co/
+
+https://huggingface.co/bartowski
 
 https://github.com/ggerganov/llama.cpp
 
-## llama-cpp-python
-
 https://github.com/abetlen/llama-cpp-python
 
----
+Licencia
 
-# Comentario final
-
-Si lograste todo lo anterior, ya puedes comenzar a construir soluciones reales usando IA local.
-
-¡Éxito!
+Este tutorial está pensado como una guía práctica para facilitar eldespliegue de modelos LLM locales con GPU.
